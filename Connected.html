@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="tg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INSHOOT SHAHR</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+body{font-family:Arial;background:#f1f4f8;margin:0;color:#172033}
+header{background:#173b67;color:white;padding:20px;text-align:center}
+main{max-width:850px;margin:auto;padding:15px}
+.card{background:white;padding:16px;margin:12px 0;border-radius:12px}
+input,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1px solid #ccc;border-radius:7px}
+button{background:#173b67;color:white;border:0;font-weight:bold}
+.unit{padding:12px;background:#e2edf9;margin:5px;border-radius:7px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+<h2>INSHOOT SHAHR</h2>
+<p>Системаи идоракунии хонаҳо</p>
+</header>
+<main>
+<div class="card" id="login">
+<h3>Воридшавии роҳбар</h3>
+<input id="email" type="email" placeholder="Почтаи электронӣ">
+<input id="password" type="password" placeholder="Рамзи воридшавӣ">
+<button onclick="signIn()">Ворид шудан</button>
+<p id="message"></p>
+</div>
+
+<div class="card hidden" id="dashboard">
+<h3>Рӯйхати хонаҳо</h3>
+<p id="user"></p>
+<button onclick="loadHomes()">Нав кардани рӯйхат</button>
+<button onclick="signOut()">Баромадан</button>
+<input id="search" placeholder="Рақами хонаро ҷустуҷӯ кунед" oninput="filterHomes()">
+<p id="count"></p>
+<div id="homes"></div>
+</div>
+</main>
+<script>
+const SUPABASE_URL = "sb_secret_065sFpCZ9ik3VH4SQpmtZQ_n3kOpX4Z";
+const SUPABASE_KEY = "sb_publishable_0IdME5dnUPUxM9Gva5H7BA_HyIdPfO6";
+const db = supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let apartments=[];
+
+async function signIn(){
+ const email=document.getElementById('email').value.trim();
+ const password=document.getElementById('password').value;
+ const msg=document.getElementById('message');
+ msg.textContent='Лаҳзае интизор шавед...';
+ const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error){msg.textContent='Хато: '+error.message;return;}
+ document.getElementById('login').classList.add('hidden');
+ document.getElementById('dashboard').classList.remove('hidden');
+ document.getElementById('user').textContent='Шумо ворид шудед.';
+ loadHomes();
+}
+
+async function loadHomes(){
+ const box=document.getElementById('homes');
+ box.textContent='Маълумот бор шуда истодааст...';
+ const {data,error}=await db.from('apartments')
+ .select('apartment_number,floor,rooms,area,price_per_sqm,status')
+ .order('floor').order('apartment_number');
+ if(error){box.textContent='Хато: '+error.message;return;}
+ apartments=data||[];
+ showHomes(apartments);
+}
+
+function showHomes(items){
+ const box=document.getElementById('homes');
+ box.innerHTML='';
+ document.getElementById('count').textContent='Ҳамагӣ: '+items.length+' хона';
+ items.forEach(a=>{
+  const div=document.createElement('div');
+  div.className='unit';
+  div.textContent='Хонаи '+a.apartment_number+
+  ' | Ошёна: '+a.floor+
+  ' | Ҳуҷра: '+a.rooms+
+  ' | Масоҳат: '+a.area+' м²'+
+  ' | Нарх барои 1 м²: '+a.price_per_sqm+
+  ' | Ҳолат: '+a.status;
+  box.appendChild(div);
+ });
+}
+
+function filterHomes(){
+ const q=document.getElementById('search').value.trim();
+ showHomes(apartments.filter(a=>String(a.apartment_number).includes(q)));
+}
+
+async function signOut(){
+ await db.auth.signOut();
+ location.reload();
+}
+</script>
+</body>
+</html>

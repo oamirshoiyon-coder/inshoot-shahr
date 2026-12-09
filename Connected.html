@@ -14,6 +14,27 @@ input,button{width:100%;box-sizing:border-box;padding:12px;margin:6px 0;border:1
 button{background:#173b67;color:white;border:0;font-weight:bold}
 .unit{padding:12px;background:#e2edf9;margin:5px;border-radius:7px}
 .hidden{display:none}
+.admin-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+.admin-actions button {
+  margin: 0;
+  min-height: 48px;
+}
+button.danger {
+  background: #b42318;
+}
+button.secondary {
+  background: #52657d;
+}
+@media (max-width: 480px) {
+  .admin-actions {
+    grid-template-columns: 1fr;
+  }
+}
 </style>
 </head>
 <body>

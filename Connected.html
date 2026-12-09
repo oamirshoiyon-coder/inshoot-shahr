@@ -121,7 +121,8 @@ async function signOut(){
  await db.auth.signOut();
  location.reload();
 }
- async function sellApartment(apartmentId, apartmentNumber, area, pricePerM2) {
+ 
+async function sellApartment(apartmentId, apartmentNumber, area, pricePerM2) {
   const buyerName = prompt('Ному насаби харидорро нависед:');
   if (!buyerName || !buyerName.trim()) return;
 
@@ -159,68 +160,40 @@ async function signOut(){
     '\n\nФурӯшро сабт мекунед?'
   )) return;
 
-  const { data: client, error: clientError } = await db
-    .from('clients')
-    .insert([{
-      full_name: buyerName.trim(),
-      phone: buyerPhone,
-      passport_number: passport,
-      address: address
-    }])
-    .select('id')
-    .single();
+  const { data, error } = await db.rpc('create_apartment_sale', {
+    p_apartment_id: apartmentId,
+    p_buyer_name: buyerName.trim(),
+    p_buyer_phone: buyerPhone,
+    p_passport_number: passport,
+    p_address: address,
+    p_discount_percent: discountPercent,
+    p_discount_fixed: discountFixed,
+    p_advance_payment: advance
+  });
 
-  if (clientError) {
-    alert('Харидор сабт нашуд: ' + clientError.message);
+  if (error) {
+    alert('Фурӯш сабт нашуд: ' + error.message);
     return;
   }
 
-  const { data: userData } = await db.auth.getUser();
-  const user = userData?.user;
+  const result = Array.isArray(data) ? data[0] : data;
 
-  const { data: profile } = await db
-    .from('profiles')
-    .select('id')
-    .eq('id', user?.id)
-    .maybeSingle();
-
-  const sale = {
-    apartment_id: apartmentId,
-    client_id: client.id,
-    seller_id: profile?.id || null,
-    area: Number(area),
-    price_per_m2: Number(pricePerM2),
-    discount_percent: discountPercent,
-    discount_fixed: discountFixed,
-    final_price: finalPrice,
-    advance_payment: advance,
-    balance: balance,
-    buyer_name: buyerName.trim(),
-    buyer_phone: buyerPhone
-  };
-
-  const { error: saleError } = await db
-    .from('sales')
-    .insert([sale]);
-
-  if (saleError) {
-    alert('Харидор сабт шуд, аммо фурӯш сабт нашуд: ' + saleError.message);
+  if (!result || !result.success) {
+    alert('Фурӯш сабт нашуд. Ҷавоби система нодуруст аст.');
     return;
   }
 
-  const { error: apartmentError } = await db
-    .from('apartments')
-    .update({ status: 'sold' })
-    .eq('id', apartmentId);
+  alert(
+    'Фурӯш бомуваффақият сабт шуд!' +
+    '\nНархи ниҳоӣ: ' + Number(result.final_price).toLocaleString('tg-TJ') +
+    ' сомонӣ' +
+    '\nҚарзи боқимонда: ' + Number(result.balance).toLocaleString('tg-TJ') +
+    ' сомонӣ'
+  );
 
-  if (apartmentError) {
-    alert('Фурӯш сабт шуд, аммо ҳолати хона тағйир наёфт: ' + apartmentError.message);
-    return;
-  }
-
-  alert('Фурӯш бомуваффақият сабт шуд!');
   await loadHomes();
 }
+
 </script>
 </body>
 </html>

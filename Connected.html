@@ -63,7 +63,7 @@ async function loadHomes(){
  const box=document.getElementById('homes');
  box.textContent='Маълумот бор шуда истодааст...';
  const {data,error}=await db.from('apartments')
- .select('apartment_number,floor,rooms,area,price_per_m2,status')
+ .select('id,apartment_number,floor,rooms,area,price_per_m2,status')
  .order('floor').order('apartment_number');
  if(error){box.textContent='Хато: '+error.message;return;}
  apartments=data||[];
@@ -80,6 +80,7 @@ function showHomes(items){
 div.style.cursor='pointer';
   div.onclick=()=>{
  const price = Number(a.area) * Number(a.price_per_m2);
+
  const detail = `
 ХОНАИ № ${a.apartment_number}
 
@@ -92,7 +93,14 @@ div.style.cursor='pointer';
 
 Ҳолат: ${a.status}
  `;
- alert(detail);
+
+ if(a.status === 'available'){
+   if(confirm(detail + '\n\nОё фурӯши ин хонаро оғоз мекунед?')){
+     sellApartment(a.id, a.apartment_number, a.area, a.price_per_m2);
+   }
+ } else {
+   alert(detail);
+ }
 };
   div.textContent='Хонаи '+a.apartment_number+
   ' | Ошёна: '+a.floor+

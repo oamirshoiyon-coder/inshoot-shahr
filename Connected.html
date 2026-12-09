@@ -63,7 +63,7 @@ async function loadHomes(){
  const box=document.getElementById('homes');
  box.textContent='Маълумот бор шуда истодааст...';
  const {data,error}=await db.from('apartments')
- .select('apartment_number,floor,rooms,area,price_per_sqm,status')
+ .select('apartment_number,floor,rooms,area,price_per_m2,status')
  .order('floor').order('apartment_number');
  if(error){box.textContent='Хато: '+error.message;return;}
  apartments=data||[];

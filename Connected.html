@@ -113,6 +113,106 @@ async function signOut(){
  await db.auth.signOut();
  location.reload();
 }
+ async function sellApartment(apartmentId, apartmentNumber, area, pricePerM2) {
+  const buyerName = prompt('Ному насаби харидорро нависед:');
+  if (!buyerName || !buyerName.trim()) return;
+
+  const buyerPhone = prompt('Рақами телефони харидор:') || '';
+  const passport = prompt('Рақами шиноснома:') || '';
+  const address = prompt('Суроғаи харидор:') || '';
+
+  const discountPercent = Number(prompt('Тахфиф бо фоиз (агар нест, 0):', '0'));
+  const discountFixed = Number(prompt('Тахфиф бо сомонӣ (агар нест, 0):', '0'));
+  const advance = Number(prompt('Пешпардохт бо сомонӣ:', '0'));
+
+  const originalPrice = Number(area) * Number(pricePerM2);
+  const finalPrice = originalPrice * (1 - discountPercent / 100) - discountFixed;
+  const balance = finalPrice - advance;
+
+  if (
+    !Number.isFinite(discountPercent) ||
+    !Number.isFinite(discountFixed) ||
+    !Number.isFinite(advance) ||
+    discountPercent < 0 || discountPercent > 100 ||
+    discountFixed < 0 || advance < 0 ||
+    finalPrice < 0 || advance > finalPrice
+  ) {
+    alert('Маълумоти тахфиф ё пешпардохт нодуруст аст.');
+    return;
+  }
+
+  if (!confirm(
+    'Хона № ' + apartmentNumber +
+    '\nХаридор: ' + buyerName +
+    '\nНархи аввалия: ' + originalPrice +
+    '\nНархи ниҳоӣ: ' + finalPrice +
+    '\nПешпардохт: ' + advance +
+    '\nҚарз: ' + balance +
+    '\n\nФурӯшро сабт мекунед?'
+  )) return;
+
+  const { data: client, error: clientError } = await db
+    .from('clients')
+    .insert([{
+      full_name: buyerName.trim(),
+      phone: buyerPhone,
+      passport_number: passport,
+      address: address
+    }])
+    .select('id')
+    .single();
+
+  if (clientError) {
+    alert('Харидор сабт нашуд: ' + clientError.message);
+    return;
+  }
+
+  const { data: userData } = await db.auth.getUser();
+  const user = userData?.user;
+
+  const { data: profile } = await db
+    .from('profiles')
+    .select('id')
+    .eq('id', user?.id)
+    .maybeSingle();
+
+  const sale = {
+    apartment_id: apartmentId,
+    client_id: client.id,
+    seller_id: profile?.id || null,
+    area: Number(area),
+    price_per_m2: Number(pricePerM2),
+    discount_percent: discountPercent,
+    discount_fixed: discountFixed,
+    final_price: finalPrice,
+    advance_payment: advance,
+    balance: balance,
+    buyer_name: buyerName.trim(),
+    buyer_phone: buyerPhone
+  };
+
+  const { error: saleError } = await db
+    .from('sales')
+    .insert([sale]);
+
+  if (saleError) {
+    alert('Харидор сабт шуд, аммо фурӯш сабт нашуд: ' + saleError.message);
+    return;
+  }
+
+  const { error: apartmentError } = await db
+    .from('apartments')
+    .update({ status: 'sold' })
+    .eq('id', apartmentId);
+
+  if (apartmentError) {
+    alert('Фурӯш сабт шуд, аммо ҳолати хона тағйир наёфт: ' + apartmentError.message);
+    return;
+  }
+
+  alert('Фурӯш бомуваффақият сабт шуд!');
+  await loadHomes();
+}
 </script>
 </body>
 </html>

@@ -220,6 +220,69 @@ async function sellApartment(apartmentId, apartmentNumber, area, pricePerM2) {
   await loadHomes();
 }
 
+async function addApartment() {
+  const { data: userData } = await db.auth.getUser();
+
+  if (!userData.user) {
+    alert('Аввал ба система ворид шавед.');
+    return;
+  }
+
+  const { data: profile, error: profileError } = await db
+    .from('profiles')
+    .select('role')
+    .eq('id', userData.user.id)
+    .single();
+
+  if (profileError || profile?.role !== 'manager') {
+    alert('Танҳо мудир метавонад хона илова кунад.');
+    return;
+  }
+
+  const floor = Number(prompt('Рақами ошёна:'));
+  if (!Number.isInteger(floor) || floor < 1 || floor > 37) {
+    alert('Рақами ошёна нодуруст аст.');
+    return;
+  }
+
+  const number = prompt('Рақами хона:');
+  if (!number || !number.trim()) return;
+
+  const rooms = Number(prompt('Шумораи ҳуҷраҳо (1, 2 ё 3):'));
+  if (![1, 2, 3].includes(rooms)) {
+    alert('Шумораи ҳуҷраҳо бояд 1, 2 ё 3 бошад.');
+    return;
+  }
+
+  const area = Number(prompt('Масоҳат бо метри мураббаъ:'));
+  const defaultPrice = rooms === 1 ? 8000 : rooms === 2 ? 7500 : 7000;
+  const price = Number(prompt('Нарх барои 1 м² бо сомонӣ:', String(defaultPrice)));
+
+  if (!Number.isFinite(area) || area <= 0 ||
+      !Number.isFinite(price) || price <= 0) {
+    alert('Масоҳат ё нарх нодуруст аст.');
+    return;
+  }
+
+  const { error } = await db.from('apartments').insert({
+    building_id: 'eae1772c-4953-42c8-afa7-4a6dee0e9b1a',
+    floor: floor,
+    apartment_number: number.trim(),
+    rooms: rooms,
+    area: area,
+    price_per_m2: price,
+    status: 'available'
+  });
+
+  if (error) {
+    alert('Хона илова нашуд: ' + error.message);
+    return;
+  }
+
+  alert('Хона бомуваффақият илова шуд!');
+  await loadHomes();
+}
+
 </script>
 </body>
 </html>

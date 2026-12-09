@@ -79,14 +79,20 @@ function showHomes(items){
   div.className='unit';
 div.style.cursor='pointer';
   div.onclick=()=>{
- alert(
-  'Хонаи '+a.apartment_number+
-  '\nОшёна: '+a.floor+
-  '\nҲуҷра: '+a.rooms+
-  '\nМасоҳат: '+a.area+' м²'+
-  '\nНарх барои 1 м²: '+a.price_per_m2+
-  '\nҲолат: '+a.status 
- );
+ const price = Number(a.area) * Number(a.price_per_m2);
+ const detail = `
+ХОНАИ № ${a.apartment_number}
+
+Ошёна: ${a.floor}
+Ҳуҷраҳо: ${a.rooms}
+Масоҳат: ${a.area} м²
+
+Нарх барои 1 м²: ${a.price_per_m2} сомонӣ
+Нархи умумӣ: ${price.toLocaleString('tg-TJ')} сомонӣ
+
+Ҳолат: ${a.status}
+ `;
+ alert(detail);
 };
   div.textContent='Хонаи '+a.apartment_number+
   ' | Ошёна: '+a.floor+
